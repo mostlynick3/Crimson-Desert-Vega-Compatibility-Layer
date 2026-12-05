@@ -24,12 +24,16 @@ This file is the hand-off plan. Work items are ordered by dependency.
       repos have only a `main` branch; `source/` contains only the vkd3d-proton patch;
       no published source matches the `spirvtriage` / `dx12bridge` strings. Do not plan
       around rebuilding the shim binary.
-- [ ] **Alternate path (no shim source needed):** the shim loads replacement modules
-      from `bin64\shader-substitute\<hash>.spv` at startup. Generate *patched real
-      modules* there — not no-op stubs — with `tools/build_vega_stubs_native.ps1`
-      extended to collapse high-fanout `IsHelperInvocation` while preserving the rest
-      of the shader body. This bypasses the unavailable shim source entirely and is
-      now the recommended next step.
+- [x] **Alternate path (no shim source needed):** done. `tools/collapse_ishelper.ps1`
+      collapsed 28 real modules and drove the fault band 39 -> 0;
+      `tools/make_ps_stub.ps1` stubbed 3 refusing pixel shaders and cleared all
+      pipeline failures. The in-game cursor loaded.
+- [ ] **Remaining work changed character.**Rounds 7-8 reach draw submission with 0
+      faults and 0 pipeline failures, then hang (`AppHangTransient` in WER). Shader
+      work is complete; the remaining problem is a render-loop / ExecuteIndirect
+      hang. Next diagnostic: capture the hang with RenderDoc or gfxreplay and inspect
+      the emulated command stream, or patch `vkd3d-proton`'s DGC unroll path. Further
+      shader stubbing is not useful.
 - [ ] Install a C++ toolchain: VS2022 Build Tools (Desktop C++), Windows SDK, CMake, Ninja.
       None are present on the test machine.
 - [ ] Record the exact game build (`1.0.0.2079`) and driver (`31.0.21927.6001`) in every test.

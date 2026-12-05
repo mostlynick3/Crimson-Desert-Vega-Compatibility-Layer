@@ -8,6 +8,24 @@ The ordered hand-off plan is [ROADMAP.md](../ROADMAP.md). Note that
 `dx12bridge.d3d12.log` is overwritten on every launch — archive it before relaunching
 or the fault-hash evidence is lost.
 
+## Latest result (rounds 1-8)
+
+- `tools/collapse_ishelper.ps1` collapsed repeated `OpIsHelperInvocationEXT` reads
+  in 28 real shader modules (813 -> 1 per shader). Fault band went **39 -> 18 -> 6 -> 0**.
+- `tools/make_ps_stub.ps1` stubbed three pixel shaders whose pipelines Vega refused
+  (`7200a1374b563eec`, `81a73d6ac41ead4d`, `fe7361223c65057b`). Pipeline failures went
+  to zero; the in-game cursor was observed to load.
+- Round 8 reached: 0 shader faults, 0 pipeline failures, `ExecuteIndirect` and
+  `RSSetShadingRate` commands being issued — then the process hung and exited.
+  Windows Error Reporting logged `AppHangTransient` for `CrimsonDesert.exe 1.0.0.2079`.
+- No shader compile spin, no device-lost error, no crash dump. The remaining failure
+  is a runtime/render-loop hang, likely in the emulated GPU-driven command path
+  (`ExecuteIndirect` unrolling / DGC emulation), not in shader compilation.
+
+**Still not playable.** The next diagnostic needs a real GPU/debugger capture
+(RenderDoc/gfxreplay) of the hang, or source-level changes to vkd3d-proton's
+`ExecuteIndirect` emulation. More stub iterations will not help at this stage.
+
 ## What was measured on RX Vega 64 (driver 31.0.21927.6001)
 
 | Capability | Vega 64 | Game requirement | Result |
