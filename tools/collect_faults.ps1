@@ -1,6 +1,6 @@
 param(
     [string]$Log = 'E:\Games\Crimson Desert\bin64\dx12bridge.d3d12.log',
-    [string]$Out = 'C:\Users\Filip\Git\RX-VEGA-CRIMSON-DESERT-FIX\docs\vega-faults.csv'
+    [string]$Out = 'C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\docs\vega-faults.csv'
 )
 
 $rows = @{}

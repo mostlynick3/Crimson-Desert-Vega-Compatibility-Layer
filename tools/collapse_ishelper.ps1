@@ -1,7 +1,7 @@
 param(
     [string]$DumpDir = 'E:\Games\Crimson Desert\bin64\shader-dump',
     [string]$OutDir  = 'E:\Games\Crimson Desert\bin64\shader-substitute',
-    [string]$Csv     = 'C:\Users\Filip\Git\RX-VEGA-CRIMSON-DESERT-FIX\docs\vega-faults.csv'
+    [string]$Csv     = 'C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\docs\vega-faults.csv'
 )
 
 # Collapse repeated OpIsHelperInvocationEXT (opcode 5381) reads to one hoisted
