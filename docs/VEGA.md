@@ -117,3 +117,14 @@ Vega 64). It is not a single feature ID; dump the real caps instead.
 
 No game files were modified; everything lives in loose DLLs/INI files in `bin64`.
 Backup of the pre-existing files is in `bin64\backup-before-vidith\`.
+
+## Binary patch attempt (negative result)
+
+Static PE analysis found two `MessageBoxA` call sites in `CrimsonDesert.exe`
+(file offsets `0xDDB58A7`, `0x166A1839`). Both were patched to `mov eax,1; nop`
+with a verified backup (`backups/CrimsonDesert.exe.original`, git-ignored).
+Result: no change in behaviour — the game still reaches 0 shader faults,
+0 pipeline failures, `ExecuteIndirect` draws, then exits. No driver reset or
+Windows error event was logged. The installed executable was restored to its
+original hash `d390082d682c79c56aed6da138ca96ddeaf5b8c6fdf6971e0cfccca45de1a38e`.
+Dialogs are not the final blocker; do not re-apply this patch expecting a fix.
