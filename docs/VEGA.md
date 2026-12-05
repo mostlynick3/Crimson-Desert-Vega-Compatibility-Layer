@@ -26,6 +26,29 @@ or the fault-hash evidence is lost.
 (RenderDoc/gfxreplay) of the hang, or source-level changes to vkd3d-proton's
 `ExecuteIndirect` emulation. More stub iterations will not help at this stage.
 
+## Definitive debugger result
+
+Using the official Microsoft `cdb.exe` (extracted from the hash-verified WinDbg
+MSIX bundle) attached to the frozen process with `~* kc`, the hot thread's call
+site chain is:
+
+```
+win32u!NtUserReleaseDC
+gdiplus!GdipDisposeImage
+gdiplus!GdipGetImageRawFormat
+gdiplus!GdipCreateBitmapFromScan0  (repeated)
+gdiplus!GdipDrawImageRectRect
+gdiplus!GdipDrawImageRectRectI
+CrimsonDesert!... -> USER32!DispatchMessageW
+```
+
+The game is spinning in **GDI+ image drawing inside its own message loop**, not
+in D3D12, vkd3d-proton, or the AMD driver. GPU utilisation from the game is ~0
+and the shim log is frozen before any feature query. This is application-side
+behaviour (a software-drawn loading/UI screen), which a D3D12 interception layer
+cannot change. The graphics-side work is complete: 0 shader faults, 0 pipeline
+failures; the remaining blocker is inside the game executable itself.
+
 ## What was measured on RX Vega 64 (driver 31.0.21927.6001)
 
 | Capability | Vega 64 | Game requirement | Result |
