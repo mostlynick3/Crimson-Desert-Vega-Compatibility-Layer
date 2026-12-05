@@ -4,7 +4,7 @@ param(
 )
 
 $rows = @{}
-Select-String -LiteralPath $Log -Pattern 'spirvtriage:\s+([0-9a-f]{16})\s+(\S+)\s+FAULT\s+fanout=(\d+)\s+on\s+(\S+)\s+->\s+(.*?)\s+->\s+STILL FAULT at (\d+)' -AllMatches |
+Select-String -LiteralPath $Log -Pattern 'spirvtriage:\s+([0-9a-f]{16})\s+(\S+)\s+FAULT\s+fanout=(\d+)\s+on\s+(\S+)\s+->\s+(.*?)\s+->\s+STILL (?:FAULT|RISK) at (\d+)' -AllMatches |
     ForEach-Object {
         $m = $_.Matches[0]
         $hash = $m.Groups[1].Value
