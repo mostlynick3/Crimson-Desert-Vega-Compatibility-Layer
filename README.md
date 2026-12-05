@@ -1,6 +1,11 @@
-# Crimson Desert on a Radeon RX 580
+# Crimson Desert on a Radeon RX 580 (Vega branch)
 
 **Crimson Desert refuses to start on AMD Polaris cards.** This makes it run.
+
+> **Vega 56/64 (GCN5) — work in progress, not playable.** This branch adds
+> diagnostics and tooling for Vega. The "required feature" startup error is gone,
+> but the game still hangs during shader compilation. See [docs/VEGA.md](docs/VEGA.md)
+> for measurements, what was tried, and what remains. Do not expect gameplay.
 
 [![Download](https://img.shields.io/badge/download-v2.0.0%20%C2%B7%203.7%20MB-2B5A87?style=flat-square)](https://github.com/Vidith007/RX-580-CRIMSON-DESERT-FIX/releases/latest/download/Crimson-Desert-RX580-Fix.zip)
 [![Report](https://img.shields.io/badge/read-the%20full%20report-4E6B33?style=flat-square)](https://vidith007.github.io/RX-580-CRIMSON-DESERT-FIX/)
