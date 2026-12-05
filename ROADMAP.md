@@ -20,10 +20,16 @@ This file is the hand-off plan. Work items are ordered by dependency.
 
 ## Prerequisites
 
-- [ ] Locate the **shim source**. `source/` contains only the vkd3d-proton patch; the
-      `d3d12.dll` shim (which implements `spirvtriage`) ships as a binary. Without it,
-      Task 4 is impossible. Check the Megadroidgames repo and the r/RX580crimsondesertfix
-      community for published shim sources.
+- [x] Locate the **shim source** — attempted 2026-12-05: not available. Both upstream
+      repos have only a `main` branch; `source/` contains only the vkd3d-proton patch;
+      no published source matches the `spirvtriage` / `dx12bridge` strings. Do not plan
+      around rebuilding the shim binary.
+- [ ] **Alternate path (no shim source needed):** the shim loads replacement modules
+      from `bin64\shader-substitute\<hash>.spv` at startup. Generate *patched real
+      modules* there — not no-op stubs — with `tools/build_vega_stubs_native.ps1`
+      extended to collapse high-fanout `IsHelperInvocation` while preserving the rest
+      of the shader body. This bypasses the unavailable shim source entirely and is
+      now the recommended next step.
 - [ ] Install a C++ toolchain: VS2022 Build Tools (Desktop C++), Windows SDK, CMake, Ninja.
       None are present on the test machine.
 - [ ] Record the exact game build (`1.0.0.2079`) and driver (`31.0.21927.6001`) in every test.
