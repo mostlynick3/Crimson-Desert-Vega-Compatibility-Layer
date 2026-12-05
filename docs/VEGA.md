@@ -128,3 +128,18 @@ Result: no change in behaviour — the game still reaches 0 shader faults,
 Windows error event was logged. The installed executable was restored to its
 original hash `d390082d682c79c56aed6da138ca96ddeaf5b8c6fdf6971e0cfccca45de1a38e`.
 Dialogs are not the final blocker; do not re-apply this patch expecting a fix.
+
+## Final debugger finding (2026-12-06)
+
+- Game exit is preceded by a second-chance C++ exception (`e06d7363`) thrown from
+  `d3d11.dll` (`_s_ThrowInfo` at `d3d11.dll+0x22D740`).
+- Exception object is a raw `long`; value = `0x80004005` (E_FAIL).
+- Call stack at exit: `KERNELBASE!RaiseException` -> `msvcrt!_unDNameEx` ->
+  `d3d11!D3D11CoreCreateDevice+0x8085` -> game frames.
+- `D3D11CreateDevice` and `D3D11CreateDeviceAndSwapChain` both returned S_OK when
+  explicitly broken on, so the E_FAIL comes from a later D3D11 operation.
+- `MFPlat.dll` and `msmpeg2vdec.dll` are loaded, consistent with a D3D11 video
+  decode path failing on this Vega / virtual-display setup.
+- No driver reset or Windows error event is logged; the game simply terminates on
+  the unhandled exception.
+- This is application/media-side and cannot be corrected from the D3D12 shim.
