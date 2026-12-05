@@ -4,6 +4,10 @@ This branch records work to extend the Polaris shim to RX Vega 56/64 (`0x687F`, 
 wave64). **The original startup error is fixed, but the game still does not reach
 gameplay.** Read this before using anything here.
 
+The ordered hand-off plan is [ROADMAP.md](../ROADMAP.md). Note that
+`dx12bridge.d3d12.log` is overwritten on every launch — archive it before relaunching
+or the fault-hash evidence is lost.
+
 ## What was measured on RX Vega 64 (driver 31.0.21927.6001)
 
 | Capability | Vega 64 | Game requirement | Result |
