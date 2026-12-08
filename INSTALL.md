@@ -76,10 +76,17 @@ that failure and costs only recompilation time.
 The game presents its title video through a D3D12 -> D3D11 shared texture, which
 vkd3d cannot import on real Windows. Without help the game either crashes in
 that path or never finishes the title sequence. `mediashim/` replaces the
-MPEG-4 byte-stream handler for your user only and hands Media Foundation a short
-silent WAV source instead.
+MPEG-4 byte-stream handler for your user only.
+
+`real` mode runs the genuine MP4 pipeline: the shim intercepts the
+shared-resource open, hands Media Foundation an ordinary D3D11 texture, and
+copies the decoded frames into the game's D3D12 texture. The title video is
+shown. `wav` mode is the fallback if that misbehaves: it feeds Media Foundation
+a short silent WAV source instead, so the title sequence finishes without video.
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File tools\mediashim.ps1 -Install -Mode real
+# fallback: no video, title sequence still completes
 powershell -ExecutionPolicy Bypass -File tools\mediashim.ps1 -Install -Mode wav
 ```
 
@@ -152,12 +159,14 @@ The SHA-256 versions are in [`SHA256SUMS.txt`](SHA256SUMS.txt).
 
 ## What doesn't work
 
-### 1. The title-screen video is not shown
+### 1. The title video runs through a CPU bridge
 
-The menu text and UI render; the video behind them does not. The media shim
-exists for exactly this: the video's D3D12 -> D3D11 shared texture cannot be
-imported under vkd3d on Windows, so the shim substitutes a silent WAV source.
-The title background stays black. Gameplay is unaffected.
+The video's D3D12 -> D3D11 shared texture cannot be imported under vkd3d on
+Windows, so the media shim copies each decoded frame D3D11 -> CPU -> D3D12. The
+video plays, but at a reduced frame rate and one frame behind the decoder, and
+the copy costs render-thread time while it is on screen. The copy interval can
+be tuned with the `MEDIASHIM_COPY_MS` environment variable (default 100 ms).
+`-Mode wav` skips the video entirely if you prefer the old behavior.
 
 ### 2. Depth-only pixel-shader stripping can't be turned off
 

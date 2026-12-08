@@ -8,8 +8,8 @@ project answers the capability checks through a D3D12 shim, then repairs every
 place where that answer turns out to be a lie.
 
 Status: **experimental, playable.** The title UI comes up, audio and input work,
-and the game reaches gameplay. Expect long first loads and driver-level rough
-edges - see [what doesn't work](INSTALL.md#what-doesnt-work).
+the title video plays, and the game reaches gameplay. Expect long first loads and
+driver-level rough edges - see [what doesn't work](INSTALL.md#what-doesnt-work).
 
 ---
 
@@ -32,7 +32,8 @@ driver 31.0.21927.6001, game build 1.0.0.2079 (GameVersion 1.14.00).
 
 1. Copy the contents of `fix\` into the game's `bin64` folder (back up first).
 2. Register the media shim for your user:
-   `powershell -ExecutionPolicy Bypass -File tools\mediashim.ps1 -Install -Mode wav`
+   `powershell -ExecutionPolicy Bypass -File tools\mediashim.ps1 -Install -Mode real`
+   (`-Mode wav` is the fallback if you would rather skip the title video.)
 3. Launch the game.
 
 Full details, uninstall and troubleshooting: **[INSTALL.md](INSTALL.md)**.
@@ -61,8 +62,11 @@ CrimsonDesert.exe
 On top of that, `mediashim/` replaces the MPEG-4 byte-stream handler for the
 current user only (HKCU, fully reversible). The game's title video is presented
 through a D3D12 -> D3D11 shared texture, which vkd3d cannot import on real
-Windows; the shim hands Media Foundation a short silent WAV source instead, so
-the title sequence finishes and the UI is built.
+Windows. In `real` mode the shim runs the genuine MP4 pipeline, returns an
+ordinary D3D11 texture where the unimportable one would be, and copies the
+decoded frames into the game's D3D12 texture, so the title video is shown.
+`wav` mode is the fallback: it hands Media Foundation a short silent WAV source
+instead, so the title sequence finishes quickly without video.
 
 Compiled pipelines are kept in AMDVLK's on-disk archive, so the slow first
 launch pays for the shaders once. Details are in INSTALL.md.
@@ -71,7 +75,8 @@ launch pays for the shaders once. Details are in INSTALL.md.
 
 ## What doesn't work
 
-- The title-screen video is not shown; its background stays black.
+- The title video is bridged through the CPU, so it runs at a reduced frame rate
+  and one frame behind the decoder.
 - The first launch is slow - every shader compiles from scratch.
 - Stutters when new content streams in and its pipeline variants compile for
   the first time.
