@@ -18,12 +18,13 @@ edges - see [what doesn't work](INSTALL.md#what-doesnt-work).
 | | |
 |---|---|
 | **GPU** | AMD Vega 56/64 (GCN5, `gfx900`) |
-| **Driver** | AMDVLK (`amdvlk64.dll`), stock and unmodified |
+| **Driver** | AMDVLK (`amdvlk64.dll`), stock and unmodified - tested with 31.0.21927.6001 |
 | **OS** | Windows 10 or 11, 64-bit |
 | **RAM** | 16 GB recommended |
 | **Game** | Crimson Desert, PC, GameVersion 1.14.00 |
 
-Tested on one machine: RX Vega 64, Windows 10, 16 GB RAM, game build 1.0.0.2079.
+Tested on one machine only: a single RX Vega 64, Windows 10, 16 GB RAM, AMDVLK
+driver 31.0.21927.6001, game build 1.0.0.2079 (GameVersion 1.14.00).
 
 ---
 
