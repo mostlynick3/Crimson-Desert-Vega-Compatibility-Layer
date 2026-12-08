@@ -1,7 +1,7 @@
 @echo off
 setlocal
 rem ============================================================================
-rem  Play Crimson Desert (RX 580)  --  AMD shader-cache guard + launcher
+rem  Play Crimson Desert  --  AMD shader-cache guard + launcher
 rem ============================================================================
 rem
 rem  WHAT THIS DOES
@@ -13,31 +13,25 @@ rem    deletes the FILES INSIDE those two folders and nothing else. Then it
 rem    prints your free RAM and your Windows commit limit, and starts the game.
 rem
 rem  WHY
-rem    On an 8 GB RX 580 box, DxcCache grew to 4.0 GB. Crimson Desert then
-rem    committed 30,916 MB against a 32,318 MB Windows commit limit, i.e. it
-rem    left only 805 MB of headroom. The game's shader-compile worker died
-rem    silently and the game sat on "Compiling Shaders" forever, showing a
-rem    black frame at 82 fps. Emptying DxcCache dropped peak commit from
-rem    30,916 MB to 8,768 MB and the game reached actual gameplay.
+rem    An oversized DxcCache can exhaust the Windows commit limit while the
+rem    game compiles shaders: the compile worker dies silently and the game
+rem    sits on "Compiling Shaders" forever. Emptying the cache has fixed that.
 rem
 rem  IS IT SAFE
-rem    Yes. Both folders are pure caches owned by the AMD driver. The driver
-rem    recreates and refills them by itself. The only cost is that the first
-rem    launch after a clean is slower, because shaders compile again.
-rem    The script deletes the CONTENTS and keeps the folders, so the driver
-rem    does not have to recreate the directories.
-rem    It never touches your game files, your saves, or your settings.
-rem    It never touches %LOCALAPPDATA%\AMD\DxCache - note the spelling, no
-rem    second 'c'. That is a different folder that the Radeon service holds
-rem    open, and the checks below reject it by name.
-rem    Before any delete it verifies that the resolved path sits under
-rem    ...\AMD\ and that its last folder name is exactly DxcCache or VkCache.
-rem    If any check fails, nothing is deleted and the game still starts.
+rem    Yes. Both folders are pure caches owned by the AMD driver, which
+rem    recreates and refills them. The only cost is a slower first launch,
+rem    because shaders compile again. It deletes the CONTENTS and keeps the
+rem    folders. It never touches your game files, saves or settings, and it
+rem    never touches %LOCALAPPDATA%\AMD\DxCache - note the spelling, no second
+rem    'c' - which the Radeon service holds open; the checks reject it by name.
+rem    Before any delete it verifies that the resolved path sits under ...\AMD\
+rem    and that its last folder name is exactly DxcCache or VkCache. If a check
+rem    fails, nothing is deleted and the game still starts.
 rem
 rem  TUNING
 rem    Thresholds are in MB and can be overridden without editing this file:
-rem        set RX580_DXC_LIMIT_MB=800
-rem        set RX580_VK_LIMIT_MB=256
+rem        set CD_DXC_LIMIT_MB=800
+rem        set CD_VK_LIMIT_MB=256
 rem    Set them to a huge number to effectively disable cleaning.
 rem
 rem  IF YOU DO NOT WANT A LAUNCHER
@@ -45,8 +39,7 @@ rem    You do not need this file at all. Deleting the contents of
 rem    %LOCALAPPDATA%\AMD\DxcCache by hand in Explorer does the same job.
 rem
 rem  LOG
-rem    Every run appends one line to
-rem        %LOCALAPPDATA%\AMD\rx580-cache-guard.log
+rem    Every run appends one line to %LOCALAPPDATA%\AMD\cd-cache-guard.log
 rem ============================================================================
 
 
@@ -59,11 +52,11 @@ rem ---------------------------------------------------------------------------
 if not defined GAME_EXE set "GAME_EXE=D:\ALL GAMES\Crimson-Desert\Crimson Desert\bin64\CrimsonDesert.exe"
 
 
-title Crimson Desert - RX 580 cache guard
+title Crimson Desert - cache guard
 
 echo.
 echo  ============================================================
-echo   Crimson Desert - RX 580 shader-cache guard
+echo   Crimson Desert - shader-cache guard
 echo   Keeps the AMD shader cache from eating the commit limit.
 echo  ============================================================
 echo.
@@ -116,8 +109,8 @@ set "_PSCMD=%_PSCMD% Write-Host ('           '+$n+' entries removed, folder kept
 set "_PSCMD=%_PSCMD% return $true};"
 
 rem -- measure ---------------------------------------------------------------
-set "_PSCMD=%_PSCMD% $dxcLim=Lim 'RX580_DXC_LIMIT_MB' 1500;"
-set "_PSCMD=%_PSCMD% $vkLim=Lim 'RX580_VK_LIMIT_MB' 512;"
+set "_PSCMD=%_PSCMD% $dxcLim=Lim 'CD_DXC_LIMIT_MB' 1500;"
+set "_PSCMD=%_PSCMD% $vkLim=Lim 'CD_VK_LIMIT_MB' 512;"
 set "_PSCMD=%_PSCMD% $dxc=SizeMB (Join-Path $amd 'DxcCache');"
 set "_PSCMD=%_PSCMD% $vk=SizeMB (Join-Path $amd 'VkCache');"
 set "_PSCMD=%_PSCMD% Write-Host '  --- AMD driver shader caches -------------------------------';"
@@ -141,7 +134,7 @@ set "_PSCMD=%_PSCMD% if($cavail -ge 0 -and $cavail -lt 4000){Write-Host '';Write
 
 rem -- log line --------------------------------------------------------------
 set "_PSCMD=%_PSCMD% $dir=$amd;if(-not (Test-Path -LiteralPath $dir -PathType Container)){$dir=$base};"
-set "_PSCMD=%_PSCMD% $log=Join-Path $dir 'rx580-cache-guard.log';"
+set "_PSCMD=%_PSCMD% $log=Join-Path $dir 'cd-cache-guard.log';"
 set "_PSCMD=%_PSCMD% $what='none';if($did.Count -gt 0){$what=($did -join '+')};"
 set "_PSCMD=%_PSCMD% Add-Content -LiteralPath $log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')+'  DxcCache='+(Fmt $dxc)+' limit='+$dxcLim+'MB  VkCache='+(Fmt $vk)+' limit='+$vkLim+'MB  cleaned='+$what+'  freeRAM='+$ram+'MB  commitLimit='+$climit+'MB  commitAvail='+$cavail+'MB') -ErrorAction SilentlyContinue;"
 set "_PSCMD=%_PSCMD% Write-Host '';"

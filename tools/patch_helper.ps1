@@ -1,12 +1,11 @@
 param(
     [string]$DumpDir = 'E:\Games\Crimson Desert\bin64\shader-dump',
     [string]$OutDir  = 'E:\Games\Crimson Desert\bin64\shader-substitute',
-    [string]$Csv     = 'C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\docs\vega-faults.csv'
+    [string]$Csv     = (Join-Path $PSScriptRoot '..\docs\vega-faults.csv')
 )
 
-# Collapse high-fanout IsHelperInvocation reads in real shader modules.
-# Unlike the no-op stubs, this preserves the entire shader body; only the
-# repeated reads of the helper-invocation builtin are replaced by one cached load.
+# Collapse high-fanout IsHelperInvocation reads in real shader modules: the body
+# is preserved, only repeated reads of the builtin become one cached load.
 $code = @'
 using System;
 using System.IO;

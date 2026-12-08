@@ -1,11 +1,11 @@
 param(
     [string]$DumpDir = 'E:\Games\Crimson Desert\bin64\shader-dump',
     [string]$OutDir  = 'E:\Games\Crimson Desert\bin64\shader-substitute',
-    [string]$Csv     = 'C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\docs\vega-faults.csv'
+    [string]$Csv     = (Join-Path $PSScriptRoot '..\docs\vega-faults.csv')
 )
 
-# Collapse repeated OpIsHelperInvocationEXT (opcode 5381) reads to one hoisted
-# instruction, while leaving every other instruction of the shader untouched.
+# Hoist repeated OpIsHelperInvocationEXT (opcode 5381) reads into one instruction,
+# leaving every other instruction of the shader untouched.
 $code = @'
 using System;
 using System.IO;

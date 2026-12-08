@@ -1,6 +1,0 @@
-﻿"Hash","Stage","Fanout","Cause","Route","FaultLine","DumpPresent"
-"498cd8ad2fde019b","Fragment","421","IsHelperInvocation","route fix helper","96","True"
-"7a0afa6a157b48a0","Fragment","421","IsHelperInvocation","route fix helper","99","True"
-"fe7361223c65057b","Fragment","267","IsHelperInvocation","route fix helper","101","True"
-"7200a1374b563eec","Fragment","267","IsHelperInvocation","route fix helper","101","True"
-"81a73d6ac41ead4d","Fragment","255","IsHelperInvocation","route fix helper","96","True"

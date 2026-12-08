@@ -1,4 +1,4 @@
-# Never publish copyrighted game files or locally generated binaries.
+# Copyrighted game files and locally generated binaries.
 backups/
 *.exe
 *.pdb
@@ -12,5 +12,8 @@ windbg.zip
 windbg-expanded/
 x64dbg/
 
-# Local diagnostic captures stay on disk, not in the repository.
+# Local diagnostic captures and driver caches.
 captures/
+driver-settings/
+mediashim/*.dll
+*.log

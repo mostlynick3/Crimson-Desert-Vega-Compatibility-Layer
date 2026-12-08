@@ -21,7 +21,7 @@ terms as well as Apache-2.0.
       Because these are MODIFIED builds, LGPL-2.1 sections 4 and 6 require
       the corresponding modified source to accompany them. It is provided
       as:
-          source/vkd3d-proton-3.0.1-rx580-polaris.patch
+          source/vkd3d-proton-3.0.1.patch
       applied against upstream tag v3.0.1.
 
   Vendored inside the above:

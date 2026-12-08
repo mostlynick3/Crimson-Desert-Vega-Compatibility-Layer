@@ -1,4 +1,4 @@
-param([string]$Exe='C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\backups\CrimsonDesert.exe.original')
+param([string]$Exe=(Join-Path $PSScriptRoot '..\backups\CrimsonDesert.exe.original'))
 $code = @'
 using System; using System.IO; using System.Text; using System.Collections.Generic;
 public static class CallFinder {

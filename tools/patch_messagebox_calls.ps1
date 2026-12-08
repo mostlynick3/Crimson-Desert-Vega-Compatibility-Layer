@@ -1,6 +1,6 @@
 param(
   [string]$Target = 'E:\Games\Crimson Desert\bin64\CrimsonDesert.exe',
-  [string]$Backup = 'C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\backups\CrimsonDesert.exe.original',
+  [string]$Backup = (Join-Path $PSScriptRoot '..\backups\CrimsonDesert.exe.original'),
   [switch]$Apply
 )
 $sites = @(

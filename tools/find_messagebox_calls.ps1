@@ -1,4 +1,4 @@
-param([string]$Exe = 'C:\Users\Filip\Git\Crimson-Desert-Vega-Compat\backups\CrimsonDesert.exe.original')
+param([string]$Exe = (Join-Path $PSScriptRoot '..\backups\CrimsonDesert.exe.original'))
 
 $b = [System.IO.File]::ReadAllBytes($Exe)
 function U16($o){ [BitConverter]::ToUInt16($b,$o) }
