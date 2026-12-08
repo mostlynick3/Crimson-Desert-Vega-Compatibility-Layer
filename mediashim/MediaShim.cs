@@ -262,6 +262,16 @@ namespace MediaShim
         [PreserveSig] int CancelObjectCreation(IntPtr cancelCookie);
     }
 
+    // IClassFactory - standard COM class factory used to instantiate the
+    // real MPEG-4 handler from mfmp4srcsnk.dll directly (bypassing the
+    // per-user CLSID override that points at this shim).
+    [ComImport, Guid("00000001-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IClassFactory
+    {
+        [PreserveSig] int CreateInstance(IntPtr pUnkOuter, ref Guid riid, out IntPtr ppvObject);
+        [PreserveSig] int LockServer([MarshalAs(UnmanagedType.Bool)] bool fLock);
+    }
+
     [ComVisible(true)]
     [Guid("271C3902-6095-4C45-A22F-20091816EE9E")]
     [ClassInterface(ClassInterfaceType.None)]
@@ -278,6 +288,71 @@ namespace MediaShim
 
         readonly IMFAttributes store;
         int beginCount;
+
+        // "real" mode: the genuine MPEG-4 handler from mfmp4srcsnk.dll, loaded
+        // directly through DllGetClassObject so the per-user CLSID override does
+        // not recurse back into this shim. Everything is forwarded to it while
+        // the native hooks watch the D3D11/D3D12 shared-texture handoff.
+        IMFByteStreamHandler realHandler;
+        IMFActivate realActivate;
+        IMFGetService realGetService;
+        bool realMode;
+
+        [DllImport("mfmp4srcsnk.dll", ExactSpelling = true)]
+        static extern int DllGetClassObject(ref Guid rclsid, ref Guid riid, out IntPtr ppv);
+
+        void CreateRealHandler()
+        {
+            realMode = true;
+            Guid clsid = new Guid("271C3902-6095-4C45-A22F-20091816EE9E");
+            Guid iidCf = new Guid("00000001-0000-0000-C000-000000000046");
+            IntPtr cfPtr;
+            int hr = DllGetClassObject(ref clsid, ref iidCf, out cfPtr);
+            Log.W("real: DllGetClassObject(mfmp4srcsnk) -> 0x" + hr.ToString("X8") + " cf=0x" + cfPtr.ToInt64().ToString("X"));
+            if (hr < 0 || cfPtr == IntPtr.Zero) return;
+            IClassFactory factory = (IClassFactory)Marshal.GetObjectForIUnknown(cfPtr);
+            Marshal.Release(cfPtr);
+            Guid iidHandler = new Guid("bb420aa4-765b-4a1f-91fe-d6a8a143924c");
+            IntPtr handlerPtr;
+            hr = factory.CreateInstance(IntPtr.Zero, ref iidHandler, out handlerPtr);
+            Log.W("real: CreateInstance(IMFByteStreamHandler) -> 0x" + hr.ToString("X8") + " obj=0x" + handlerPtr.ToInt64().ToString("X"));
+            Marshal.ReleaseComObject(factory);
+            if (hr < 0 || handlerPtr == IntPtr.Zero) return;
+            try
+            {
+                realHandler = (IMFByteStreamHandler)Marshal.GetObjectForIUnknown(handlerPtr);
+                // Attributes: the resolver sets them on this object; hand them
+                // to the real handler by using its attribute store directly.
+                Guid iidAttrs = new Guid("2cd2d921-c447-44a7-a13c-4adabfc247e3");
+                IntPtr attrsPtr;
+                if (Marshal.QueryInterface(handlerPtr, ref iidAttrs, out attrsPtr) == 0 && attrsPtr != IntPtr.Zero)
+                {
+                    realAttributes = (IMFAttributes)Marshal.GetObjectForIUnknown(attrsPtr);
+                    Marshal.Release(attrsPtr);
+                }
+                Guid iidAct = new Guid("7fee9e9a-4a89-47a6-899c-b6a53a70fb67");
+                IntPtr actPtr;
+                if (Marshal.QueryInterface(handlerPtr, ref iidAct, out actPtr) == 0 && actPtr != IntPtr.Zero)
+                {
+                    realActivate = (IMFActivate)Marshal.GetObjectForIUnknown(actPtr);
+                    Marshal.Release(actPtr);
+                }
+                Guid iidGs = new Guid("fa993888-4383-415a-a930-dd472a8cf6f7");
+                IntPtr gsPtr;
+                if (Marshal.QueryInterface(handlerPtr, ref iidGs, out gsPtr) == 0 && gsPtr != IntPtr.Zero)
+                {
+                    realGetService = (IMFGetService)Marshal.GetObjectForIUnknown(gsPtr);
+                    Marshal.Release(gsPtr);
+                }
+                Log.W("real: handler ready (attrs=" + (realAttributes != null) + " activate=" + (realActivate != null) + " getservice=" + (realGetService != null) + ")");
+            }
+            finally
+            {
+                Marshal.Release(handlerPtr);
+            }
+        }
+
+        IMFAttributes realAttributes;
 
         static string Mode
         {
@@ -298,6 +373,17 @@ namespace MediaShim
         public Mp4Handler()
         {
             Log.W("== Mp4Handler created in pid " + System.Diagnostics.Process.GetCurrentProcess().Id + " ==");
+            if (Mode == "real")
+            {
+                NativeHooks.Install();
+                CreateRealHandler();
+            }
+            if (realAttributes != null)
+            {
+                store = realAttributes;
+                Log.W("  attribute store = real mfmp4srcsnk handler");
+                return;
+            }
             IntPtr raw;
             int hr = MFCreateAttributesReal(out raw, 4);
             Log.W("  MFCreateAttributes -> 0x" + hr.ToString("X8"));
@@ -420,7 +506,7 @@ namespace MediaShim
             }
             if (Environment.GetEnvironmentVariable("MEDIASHIM_BREAK") == "1") { Log.W("  DebugBreak requested"); DebugBreak(); }
             int hr = store.GetItem(pKey, p);
-            if (hr == Hr.MF_E_ATTRIBUTENOTFOUND && p != IntPtr.Zero)
+            if (realAttributes == null && hr == Hr.MF_E_ATTRIBUTENOTFOUND && p != IntPtr.Zero)
             {
                 // The caller's key is not a GUID here (it points at an
                 // MFMediaEngine object). Reply is selectable:
@@ -525,6 +611,12 @@ namespace MediaShim
             ppIUnknownCancelCookie = IntPtr.Zero;
             Log.W("BeginCreateObject #" + beginCount + " stream=0x" + pByteStream.ToString("X") + " url='" + (pwszURL ?? "<null>") + "' flags=0x" + dwFlags.ToString("X") +
                   " props=0x" + pProps.ToString("X") + " cb=0x" + pCallback.ToString("X") + " state=0x" + punkState.ToString("X"));
+            if (realHandler != null)
+            {
+                int rhr = realHandler.BeginCreateObject(pByteStream, pwszURL, dwFlags, pProps, out ppIUnknownCancelCookie, pCallback, punkState);
+                Log.W("real BeginCreateObject -> 0x" + rhr.ToString("X8") + " cookie=0x" + ppIUnknownCancelCookie.ToString("X"));
+                return rhr;
+            }
             // Create the async result while the caller's arguments are alive: it
             // AddRefs the object, callback and state, so only the later
             // invocation is asynchronous.
@@ -613,6 +705,12 @@ namespace MediaShim
         {
             pObjectType = 0;
             ppObject = IntPtr.Zero;
+            if (realHandler != null)
+            {
+                int rhr = realHandler.EndCreateObject(pResult, out pObjectType, out ppObject);
+                Log.W("real EndCreateObject -> 0x" + rhr.ToString("X8") + " type=" + pObjectType + " obj=0x" + ppObject.ToString("X"));
+                return rhr;
+            }
             string mode = Mode;
             Log.W("EndCreateObject result=0x" + pResult.ToString("X") + " mode=" + mode);
             if (mode == "eos")
@@ -648,6 +746,7 @@ namespace MediaShim
         int IMFByteStreamHandler.CancelObjectCreation(IntPtr pIUnknownCancelCookie)
         {
             Log.W("CancelObjectCreation cookie=0x" + pIUnknownCancelCookie.ToString("X"));
+            if (realHandler != null) return realHandler.CancelObjectCreation(pIUnknownCancelCookie);
             return Hr.S_OK;
         }
 
@@ -655,6 +754,7 @@ namespace MediaShim
         {
             pqwBytes = 0;
             Log.W("GetMaxNumberOfBytesRequiredForResolution");
+            if (realHandler != null) return realHandler.GetMaxNumberOfBytesRequiredForResolution(out pqwBytes);
             return Hr.S_OK;
         }
 
@@ -693,6 +793,12 @@ namespace MediaShim
         int IMFActivate.ActivateObject(ref Guid riid, out IntPtr ppv)
         {
             Log.W("ActivateObject riid=" + riid);
+            if (realActivate != null)
+            {
+                int rhr = realActivate.ActivateObject(ref riid, out ppv);
+                Log.W("  real ActivateObject -> 0x" + rhr.ToString("X8") + " ppv=0x" + ppv.ToString("X"));
+                return rhr;
+            }
             ppv = IntPtr.Zero;
             IntPtr unk = Marshal.GetIUnknownForObject(this);
             try
@@ -707,18 +813,21 @@ namespace MediaShim
         int IMFActivate.ShutdownObject()
         {
             Log.W("ShutdownObject");
+            if (realActivate != null) return realActivate.ShutdownObject();
             return Hr.S_OK;
         }
 
         int IMFActivate.DetachObject()
         {
             Log.W("DetachObject");
+            if (realActivate != null) return realActivate.DetachObject();
             return Hr.S_OK;
         }
 
         int IMFGetService.GetService(ref Guid guidService, ref Guid riid, out IntPtr ppvObject)
         {
             Log.W("GetService service=" + guidService + " iid=" + riid);
+            if (realGetService != null) return realGetService.GetService(ref guidService, ref riid, out ppvObject);
             ppvObject = IntPtr.Zero;
             return Hr.E_NOINTERFACE;
         }

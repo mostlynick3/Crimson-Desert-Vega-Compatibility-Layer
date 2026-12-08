@@ -34,6 +34,7 @@ $repo   = Split-Path -Parent $PSScriptRoot
 $shimDir = Join-Path $repo 'mediashim'
 $src    = Join-Path $shimDir 'MediaShim.cs'
 $srcEos = Join-Path $shimDir 'EosSource.cs'
+$srcHooks = Join-Path $shimDir 'Hooks.cs'
 $dll    = Join-Path $shimDir 'MediaShim.dll'
 $modeFile = Join-Path $shimDir 'mediashim.mode'
 $csc    = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -52,7 +53,7 @@ $bogus  = 'C:\__no_such_dir__\mfmp4srcsnk.dll'
 
 function Do-Build {
     if (-not (Test-Path $csc)) { throw "csc.exe not found at $csc" }
-    & $csc /nologo /target:library /out:$dll $src $srcEos
+    & $csc /nologo /target:library /out:$dll $src $srcEos $srcHooks
     if ($LASTEXITCODE -ne 0) { throw "csc failed ($LASTEXITCODE)" }
     Write-Host "built $dll"
 }
